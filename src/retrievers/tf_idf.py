@@ -70,7 +70,6 @@ class TFIDF(Retriever):
         """
         Returns a dict with terms and their corresponding inverse document frequencies.
         """
-        raise NotImplementedError()
     
     
     def GetDocumentTermCounts(self, document: Document):
