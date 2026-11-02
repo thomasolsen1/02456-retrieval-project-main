@@ -74,7 +74,7 @@ class TFIDF(Retriever):
         IDF = {}
         N = len(self.index.GetDocuments())
         for term in self.corpus_vocabulary:
-            df = self.document_frequencies[term]
+            df = self.GetDocumentFrequencies().get(term, 0)
             if df > 0:
                 IDF[term] = np.log(N / df)
             else:
@@ -118,7 +118,16 @@ class TFIDF(Retriever):
         """
         query_vector = lil_matrix((len(queries), len(self.corpus_vocabulary)), dtype=np.float32)
 
-        # TODO: add code
+        words_in_query = [word for query in queries for word in self.PreprocessText(query)]
+
+        words_in_vocab = [word for word in self.corpus_vocabulary if word in words_in_query]
+
+        freq = Counter(words_in_vocab)
+
+        for i, query in enumerate(queries):
+            for word in self.PreprocessText(query):
+                if word in self.term_to_index:
+                    query_vector[i, self.term_to_index[word]] = freq[word]
 
         return query_vector.tocsr()
 
