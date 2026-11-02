@@ -1,5 +1,6 @@
 from src.data_utils.document import Document
 from src.retrievers.base_retriever import Retriever
+from collections import Counter
 import numpy as np
 from scipy.sparse import lil_matrix
 import string
@@ -86,7 +87,7 @@ class TFIDF(Retriever):
         """
         Returns a dict on the form {term: num_occurences} for an input Document.
         """
-        raise NotImplementedError()
+        return dict(Counter(self.GetDocumentVocabulary(document)))
 
     def GetDocumentsTFIDFVectors(self):
         """
