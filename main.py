@@ -32,7 +32,7 @@ def main(cfg):
                     ]
     
     ### Initialize TF-IDF class
-    tf_idf = TFIDF(documents=corpus.all_documents)
+    tf_idf = TFIDF(documents=corpus.all_documents.select(range(5)))
     
     ### Retrieve top-k relevant queries
     tfidf_train_relevancies = retrieveQueryAndGetRelevancies(tf_idf, train_queries, k=cfg.top_k)
