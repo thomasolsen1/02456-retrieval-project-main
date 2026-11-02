@@ -109,9 +109,9 @@ class TFIDF(Retriever):
         n_terms = len(self.corpus_vocabulary)
         tfidf_matrix = lil_matrix((n_documents, n_terms), dtype=np.float32)
 
-        for document in n_documents:
-            for term in n_terms:
-                tfidf_matrix[document, term] = self.GetDocumentFrequencies * self.GetInverseDocumentFrequencies
+        for document in range(n_documents):
+            for term in range(n_terms):
+                tfidf_matrix[document, term] = self.GetDocumentFrequencies() * self.GetInverseDocumentFrequencies()
         
         return tfidf_matrix.tocsr()   # Convert to CSR format for efficient row slicing
     
