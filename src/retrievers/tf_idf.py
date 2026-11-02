@@ -28,13 +28,21 @@ class TFIDF(Retriever):
         """
         Returns all unique words in a query
         """
-        raise NotImplementedError()
+        unique_word = query.split()
+        unique = set(unique_word)
+        for word in unique:
+            unique.add(word)
+        return list(unique)
 
     def GetDocumentVocabulary(self, document: Document) -> list[str]:
         """
         Returns all unique words in a document
         """
-        raise NotImplementedError()
+        unique_doc_words = document.GetText().split()
+        unique = set(unique_doc_words)
+        for word in unique:
+            unique.add(word)
+        return list(unique)
     
     def GetCorpusVocabulary(self) -> set[str]:
         """
@@ -49,9 +57,15 @@ class TFIDF(Retriever):
         """
         Returns a dict with terms and counts of how many documents the term occurs in (counted once per document).
         """
-        raise NotImplementedError()
-       
-    
+        document_frequencies = {}
+        for term in self.GetCorpusVocabulary():
+            document_frequencies[term] = 0
+            for document in self.index.GetDocuments():
+                if term in self.GetDocumentVocabulary(document):
+                    document_frequencies[term] += 1
+        return document_frequencies
+    # Unsure if term is from query or documents. 
+
     def GetInverseDocumentFrequencies(self) -> dict[str, float]:
         """
         Returns a dict with terms and their corresponding inverse document frequencies.
