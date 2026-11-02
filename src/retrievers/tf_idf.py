@@ -56,7 +56,6 @@ class TFIDF(Retriever):
         """
         Returns a dict with terms and their corresponding inverse document frequencies.
         """
-        raise NotImplementedError()
         IDF = {}
         N = len(self.index.GetDocuments())
         for term in self.corpus_vocabulary:
