@@ -2,6 +2,7 @@ from src.data_utils.document import Document
 from src.retrievers.base_retriever import Retriever
 import numpy as np
 from scipy.sparse import lil_matrix
+import string
 
 
 class TFIDF(Retriever):
@@ -18,7 +19,10 @@ class TFIDF(Retriever):
         """
         Remove unwanted charatcters from text and lowercase
         """
-        raise NotImplementedError()
+        cleaned_text = text.lower()
+        trans = str.maketrans('', '', string.punctuation)
+        cleaned_text = cleaned_text.translate(trans)
+        return cleaned_text.split()
         
     def GetQueryVocabulary(self, query: str) -> list[str]:
         """
