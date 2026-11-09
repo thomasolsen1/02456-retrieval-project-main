@@ -25,13 +25,12 @@ class BM25(TFIDF):
         """
         Returns a dict with terms and their corresponding inverse document frequencies.
         """
-        print('Calculating inverse document frequencies...')
         IDF = {}
         N = len(self.index.GetDocuments())
         document_frequencies = self.GetDocumentFrequencies()
-        for term in self.GetCorpusVocabulary():
+        for term in self.corpus_vocabulary:
             df = document_frequencies.get(term, 0)
-            IDF[term] = np.log(N+1) / (df + 0.5)
+            IDF[term] = np.log((N+1) / (df + 0.5))
         return IDF
 
 
@@ -41,7 +40,6 @@ class BM25(TFIDF):
         """
         print('Calculating BM25 vectors for all documents...')
         # Create a mapping from terms to indices
-        self.corpus_vocabulary = self.GetCorpusVocabulary()
         self.term_to_index = {term: idx for idx, term in enumerate(self.corpus_vocabulary)}
 
         # Initialize a sparse matrix
