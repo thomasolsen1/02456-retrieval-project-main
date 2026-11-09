@@ -8,6 +8,7 @@ class DocumentDataset:
         
         return [Document(text=text, _id=_id) for entries in documents 
                     for (text, _id) in zip(entries['text'], entries['document_id'])
+                    if text.strip()
                 ]
         
     def GetDocuments(self) -> list[Document]:

@@ -42,10 +42,8 @@ class TFIDF(Retriever):
         Returns all unique words in a document
         """
         print("Getting vocabulary for document...")
-        unique_doc_words = document.GetText().split()
+        unique_doc_words = self.PreprocessText(document.GetText())
         unique = set(unique_doc_words)
-        for word in unique:
-            unique.add(word)
         return list(unique)
     
     def GetCorpusVocabulary(self) -> set[str]:
@@ -63,13 +61,10 @@ class TFIDF(Retriever):
         Returns a dict with terms and counts of how many documents the term occurs in (counted once per document).
         """
         print('Calculating document frequencies...')
-        document_frequencies = {}
-        for term in self.GetCorpusVocabulary():
-            document_frequencies[term] = 0
-            for document in self.index.GetDocuments():
-                if term in self.GetDocumentVocabulary(document):
-                    document_frequencies[term] += 1
-        return document_frequencies
+        document_frequencies = Counter()
+        for document in self.index.GetDocuments():
+            document_frequencies.update(self.GetDocumentVocabulary(document)) 
+        return dict(document_frequencies)
     # Unsure if term is from query or documents. 
 
     def GetInverseDocumentFrequencies(self) -> dict[str, float]:
@@ -79,8 +74,9 @@ class TFIDF(Retriever):
         print('Calculating inverse document frequencies...')
         IDF = {}
         N = len(self.index.GetDocuments())
+        document_frequencies = self.GetDocumentFrequencies()
         for term in self.corpus_vocabulary:
-            df = self.GetDocumentFrequencies().get(term, 0)
+            df = document_frequencies.get(term, 0)
             if df > 0:
                 IDF[term] = np.log(N / df)
             else:
@@ -94,7 +90,8 @@ class TFIDF(Retriever):
         Returns a dict on the form {term: num_occurences} for an input Document.
         """
         print("Getting term counts for document...")
-        return dict(Counter(self.GetDocumentVocabulary(document)))
+        return dict(Counter(self.PreprocessText(document.GetText())))
+
 
     def GetDocumentsTFIDFVectors(self):
         """
@@ -109,9 +106,14 @@ class TFIDF(Retriever):
         n_terms = len(self.corpus_vocabulary)
         tfidf_matrix = lil_matrix((n_documents, n_terms), dtype=np.float32)
 
-        for document in range(n_documents):
-            for term in range(n_terms):
-                tfidf_matrix[document, term] = self.GetDocumentFrequencies() * self.GetInverseDocumentFrequencies()
+        documents = self.index.GetDocuments()
+        for i, document in enumerate(documents):     # loops over the actual documents and the words in each one. For each word it writes TF × IDF into the matrix at row i and that word's column.
+            term_counts = self.GetDocumentTermCounts(document)
+            max_count = max(term_counts.values())      
+            for term, count in term_counts.items():
+                if term in self.term_to_index:
+                    tfidf_matrix[i, self.term_to_index[term]] = (count / max_count) * self.idf[term]
+
         
         return tfidf_matrix.tocsr()   # Convert to CSR format for efficient row slicing
     
@@ -127,16 +129,11 @@ class TFIDF(Retriever):
         print("Converting queries to vector representation...")
         query_vector = lil_matrix((len(queries), len(self.corpus_vocabulary)), dtype=np.float32)
 
-        words_in_query = [word for query in queries for word in self.PreprocessText(query)]
-
-        words_in_vocab = [word for word in self.corpus_vocabulary if word in words_in_query]
-
-        freq = Counter(words_in_vocab)
-
         for i, query in enumerate(queries):
-            for word in self.PreprocessText(query):
-                if word in self.term_to_index:
-                    query_vector[i, self.term_to_index[word]] = freq[word]
+            word_counts = Counter(self.PreprocessText(query))     # counts for this query only
+            for word, count in word_counts.items():
+                if word in self.term_to_index:                    # skip words not in the corpus
+                    query_vector[i, self.term_to_index[word]] = count
 
         return query_vector.tocsr()
 
