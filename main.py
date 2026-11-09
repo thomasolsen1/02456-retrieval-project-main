@@ -11,22 +11,25 @@ def main(cfg):
     corpus = Corpus(dataset_name=cfg.dataset.name, base_dir=f'{cfg.base_path}/retrieval_data')
     ### Prepare queries
     train_queries = [Query(corpus.train['question'][idx], 
-                           id=corpus.train['query_id'][idx], 
-                           relevant_document_ids=corpus.relevant_ids[corpus.train['query_id'][idx]]
+                           id=corpus.train['query_id'][idx],
+                           relevant_document_ids=corpus.train['document_id'][idx] 
+                           #relevant_document_ids=corpus.relevant_ids[corpus.train['query_id'][idx]]
                            ) 
                         for idx in range(corpus.train.num_rows)
                     ]
 
     val_queries =   [Query(corpus.val['question'][idx], 
                          id=corpus.val['query_id'][idx], 
-                         relevant_document_ids=corpus.relevant_ids[corpus.val['query_id'][idx]]
+                         relevant_document_ids=corpus.val['document_id'][idx]
+                         #relevant_document_ids=corpus.relevant_ids[corpus.val['query_id'][idx]]
                            ) 
                         for idx in range(corpus.val.num_rows)
                     ]
     
     test_queries =  [Query(corpus.test['question'][idx], 
                            id=corpus.test['query_id'][idx], 
-                           relevant_document_ids=corpus.relevant_ids[corpus.test['query_id'][idx]]
+                           relevant_document_ids=corpus.test['document_id'][idx]
+                           #relevant_document_ids=corpus.relevant_ids[corpus.test['query_id'][idx]]
                            ) 
                         for idx in range(corpus.test.num_rows)
                     ]
