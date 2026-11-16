@@ -19,15 +19,14 @@ class TransformerEncoder(nn.Module):
 
     def setup_model(self, freeze: bool):
         """
-        Load the pretrained encoder (embeddings, positional encoding, attention
-        and feed-forward layers are all included and already trained).
+        Instantiate the model.
         """
-        self.encoder = AutoModel.from_pretrained(self.model_name)
+        self.model = AutoModel.from_pretrained(self.model_name)
         self.emb_dim = self.encoder.config.hidden_size  # 768 for BERT-base
         self.attn = None  # stores the attention maps of each layer (for plotting)
 
         if freeze:
-            for p in self.encoder.parameters():
+            for p in self.model.parameters():
                 p.requires_grad = False
 
     def pool(self, x, attention_mask):
@@ -58,7 +57,7 @@ class TransformerEncoder(nn.Module):
         if attention_mask is None:
             attention_mask = torch.ones_like(x)
 
-        out = self.encoder(input_ids=x, attention_mask=attention_mask, output_attentions=True)
+        out = self.model(input_ids=x, attention_mask=attention_mask, output_attentions=True)
         self.attn = out.attentions  # tuple with one tensor per layer: batch x heads x seq x seq
 
         h = out.last_hidden_state  # batch_size x sequence_length x emb_dim
