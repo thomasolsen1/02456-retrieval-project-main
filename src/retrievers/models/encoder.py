@@ -1,11 +1,13 @@
 import math
 import torch
 import torch.nn as nn
-from transformers import AutoModel
+from transformers import AutoModel, AutoTokenizer
 
 
 class TransformerEncoder(nn.Module):
-    def __init__(self, n_layers: int, n_heads: int, emb_dim: int, hidden_dim: int, feed_forward_dim: int):
+    def __init__(self, n_layers: int, n_heads: int, emb_dim: int, hidden_dim: int, feed_forward_dim: int, cfg):
+        super().__init__()
+        self.cfg = cfg
         self.n_layers = n_layers
         self.n_heads = n_heads
         self.emb_dim =    emb_dim
@@ -17,6 +19,7 @@ class TransformerEncoder(nn.Module):
         """
         Instantiate the model.
         """
+        self.tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
         self.model = AutoModel.from_pretrained("bert-base-uncased")
         self.attn = None  # stores the attention maps of each layer (for plotting)
 
@@ -37,20 +40,11 @@ class TransformerEncoder(nn.Module):
             mask = mask.to(x.dtype)
             return (x * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
 
-        raise ValueError(f"Unknown pooling_type: {self.pooling_type}")
+    def forward(self, texts: list[str], max_length: int = 256):
+        
+        enc = self.tokenizer(texts, padding=True, truncation=True,
+                            max_length=max_length, return_tensors="pt")
+        
+        out = self.model(**enc)
 
-    def forward(self, x: torch.tensor, attention_mask: torch.tensor = None) -> torch.tensor:
-        """
-        x: batch_size x sequence_length token ids
-        attention_mask: batch_size x sequence_length (1 = real token, 0 = padding)
-        Returns: batch_size x emb_dim
-        """
-        if attention_mask is None:
-            attention_mask = torch.ones_like(x)
-
-        out = self.model(input_ids=x, attention_mask=attention_mask, output_attentions=True)
-        self.attn = out.attentions  # tuple with one tensor per layer: batch x heads x seq x seq
-
-        h = out.last_hidden_state  # batch_size x sequence_length x emb_dim
-        return self.pool(h, attention_mask)
-
+        return self.pool(out.last_hidden_state, enc["attention_mask"])
