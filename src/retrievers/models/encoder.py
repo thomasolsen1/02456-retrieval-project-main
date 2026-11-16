@@ -5,29 +5,20 @@ from transformers import AutoModel
 
 
 class TransformerEncoder(nn.Module):
-    def __init__(self, model_name: str = "bert-base-uncased", pooling_type: str = "cls",
-                 freeze: bool = False):
-        """
-        model_name: a Hugging Face model, e.g. "bert-base-uncased" or "answerdotai/ModernBERT-base"
-        pooling_type: 'cls', 'mean' or 'max'
-        freeze: if True, the pretrained weights are not updated during training
-        """
-        super().__init__()
-        self.model_name = model_name
-        self.pooling_type = pooling_type
-        self.setup_model(freeze)
+    def __init__(self, n_layers: int, n_heads: int, emb_dim: int, hidden_dim: int, feed_forward_dim: int):
+        self.n_layers = n_layers
+        self.n_heads = n_heads
+        self.emb_dim =    emb_dim
+        self.hidden_dim = hidden_dim
+        self.feed_forward_dim = feed_forward_dim
+        self.setup_model()
 
-    def setup_model(self, freeze: bool):
+    def setup_model(self):
         """
         Instantiate the model.
         """
-        self.model = AutoModel.from_pretrained(self.model_name)
-        self.emb_dim = self.encoder.config.hidden_size  # 768 for BERT-base
+        self.model = AutoModel.from_pretrained("bert-base-uncased")
         self.attn = None  # stores the attention maps of each layer (for plotting)
-
-        if freeze:
-            for p in self.model.parameters():
-                p.requires_grad = False
 
     def pool(self, x, attention_mask):
         """
@@ -36,13 +27,13 @@ class TransformerEncoder(nn.Module):
         """
         mask = attention_mask.unsqueeze(-1)  # batch_size x sequence_length x 1
 
-        if self.pooling_type == 'cls':
+        if self.cfg.model.pooling_type == 'cls':
             return x[:, 0]
 
-        elif self.pooling_type == 'max':
+        elif self.cfg.model.pooling_type == 'max':
             return x.masked_fill(mask == 0, -math.inf).max(dim=1).values
 
-        elif self.pooling_type == 'mean':
+        elif self.cfg.model.pooling_type == 'mean':
             mask = mask.to(x.dtype)
             return (x * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
 
