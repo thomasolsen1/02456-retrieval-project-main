@@ -95,7 +95,7 @@ class TFIDF(Retriever):
 
     def GetDocumentsTFIDFVectors(self):
         """
-        Returns a n_documents x n_terms matrix whose element (i, j) is the td-idf score of the j'th term in the i'th document.
+        Returns a n_documents x n_terms matrix whose element (i, j) is the tf-idf score of the j'th term in the i'th document.
         """
         print('Calculating TF-IDF vectors for all documents...')
         # Create a mapping from terms to indices
