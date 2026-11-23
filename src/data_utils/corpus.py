@@ -12,6 +12,23 @@ class Corpus:
             # load and process data
             self.ds = self.__load_data(base_dir=raw_data_dir)
             self.__rename_columns()
+
+            if self.dataset_name == 'squad':
+                # Put each text in a list, like in fiqa
+                # fiqa has text like this: ["text1", "text2"] but squad has text like this: "text1"
+                for key in self.ds:
+                    texts = []
+                    for text in self.ds[key]['text']:
+                        texts.append([text])
+                    # Replace the old text column with the new one
+                    self.ds[key] = self.ds[key].remove_columns('text')
+                    self.ds[key] = self.ds[key].add_column('text', texts)
+
+                # squad has no test set so split validation in two
+                split = self.ds['validation'].train_test_split(test_size=0.5, seed=123)
+                self.ds['validation'] = split['train']
+                self.ds['test'] = split['test']
+
             self.relevant_ids = self.__assign_ids()
             os.makedirs(f'{base_dir}/{self.dataset_name}', exist_ok=True)
             DatasetDict(self.ds).save_to_disk(f'{base_dir}/{self.dataset_name}')
