@@ -1,6 +1,8 @@
 import os
 import pickle
 from abc import ABC, abstractmethod
+import numpy as np
+import torch
 from src.data_utils.dataset import DocumentDataset
 
 class Retriever(ABC):
@@ -37,10 +39,15 @@ class Retriever(ABC):
         file.close()
 
         
-    @abstractmethod
-    def CalculateScores(self, query: str):
-        raise NotImplementedError("Must overwrite")
-    
+    def CalculateScores(self, queries: list[str], batch_size: int = 64) -> np.ndarray:
+        """
+        Returns a n_queries x n_documents matrix of dot-product scores.
+        Default (DPR) implementation: expects self.query_encoder and self.document_embeddings.
+        TFIDF and BM25 overwrite this with their own CalculateScores.
+        """
+        query_embeddings = torch.cat([self.query_encoder(queries[i:i + batch_size]) for i in range(0, len(queries), batch_size)])
+        return query_embeddings.detach().numpy() @ self.document_embeddings.T
+
     def Lookup(self, queries: list[str], k: int) -> list:
         """
         @param queries: The input text(s) to which relevant passages should be found.
