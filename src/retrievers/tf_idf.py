@@ -20,7 +20,6 @@ class TFIDF(Retriever):
         """
         Remove unwanted charatcters from text and lowercase
         """
-        print('Preprocessing text...')
         cleaned_text = text.lower()
         trans = str.maketrans('', '', string.punctuation)
         cleaned_text = cleaned_text.translate(trans)
@@ -30,7 +29,6 @@ class TFIDF(Retriever):
         """
         Returns all unique words in a query
         """
-        print('Getting vocabulary for query...')
         unique_word = query.split()
         unique = set(unique_word)
         for word in unique:
@@ -41,7 +39,6 @@ class TFIDF(Retriever):
         """
         Returns all unique words in a document
         """
-        print("Getting vocabulary for document...")
         unique_doc_words = self.PreprocessText(document.GetText())
         unique = set(unique_doc_words)
         return list(unique)
@@ -50,7 +47,6 @@ class TFIDF(Retriever):
         """
         Returns all unique words in ALL documents.
         """
-        print('Getting corpus vocabulary...')
         # Use map function for more efficient processing
         processed_texts = map(lambda doc: set(self.PreprocessText(doc.GetText())), self.index.GetDocuments())
         corpus_vocabulary = set().union(*processed_texts)
@@ -60,7 +56,6 @@ class TFIDF(Retriever):
         """
         Returns a dict with terms and counts of how many documents the term occurs in (counted once per document).
         """
-        print('Calculating document frequencies...')
         document_frequencies = Counter()
         for document in self.index.GetDocuments():
             document_frequencies.update(self.GetDocumentVocabulary(document)) 
@@ -71,7 +66,6 @@ class TFIDF(Retriever):
         """
         Returns a dict with terms and their corresponding inverse document frequencies.
         """
-        print('Calculating inverse document frequencies...')
         IDF = {}
         N = len(self.index.GetDocuments())
         document_frequencies = self.GetDocumentFrequencies()
@@ -89,7 +83,6 @@ class TFIDF(Retriever):
         """
         Returns a dict on the form {term: num_occurences} for an input Document.
         """
-        print("Getting term counts for document...")
         return dict(Counter(self.PreprocessText(document.GetText())))
 
 
@@ -97,7 +90,6 @@ class TFIDF(Retriever):
         """
         Returns a n_documents x n_terms matrix whose element (i, j) is the tf-idf score of the j'th term in the i'th document.
         """
-        print('Calculating TF-IDF vectors for all documents...')
         # Create a mapping from terms to indices
         self.term_to_index = {term: idx for idx, term in enumerate(self.corpus_vocabulary)}
 
@@ -126,7 +118,6 @@ class TFIDF(Retriever):
         Returns:
             csr_matrix: A sparse vector representation of the query
         """
-        print("Converting queries to vector representation...")
         query_vector = lil_matrix((len(queries), len(self.corpus_vocabulary)), dtype=np.float32)
 
         for i, query in enumerate(queries):
@@ -150,7 +141,6 @@ class TFIDF(Retriever):
             num_queries x num_documents where (i, j) = ∑_i TF-IDF(q_i, D_j; D) 
         
         """
-        print("Calculating scores for queries...")
         # Convert the queries to a vector
         query_vectors = self.QueryToVector(queries) # n_queries x vocab size
         scores = query_vectors.dot(self.tfidf_matrix.T).toarray() # n_queries x n_documents

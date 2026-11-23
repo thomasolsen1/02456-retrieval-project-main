@@ -15,7 +15,8 @@ class Trainer:
     def train(self, query_encoder: nn.Module, document_encoder: nn.Module):
         # Make training pairs
         pairs = [(row['question'], doc)
-         for row in self.corpus.train
+         #for row in self.corpus.train
+         for row in self.corpus.train.select(range(200))
          for doc in row['text'] if doc.strip()]
 
         # Make batches of pairs
@@ -45,6 +46,6 @@ class Trainer:
             print(f"Epoch {epoch + 1}/{self.num_epochs}, Loss: {loss.item()}")
 
         # Save the model state_dicts after training
-        torch.save(query_encoder.state_dict(), 'weights/query_encoder.pth')
-        torch.save(document_encoder.state_dict(), 'weights/document_encoder.pth')
+        torch.save(query_encoder.state_dict(), self.cfg.retriever.query_encoder_weights_path)
+        torch.save(document_encoder.state_dict(), self.cfg.retriever.document_encoder_weights_path)
 

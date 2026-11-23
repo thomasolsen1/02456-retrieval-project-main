@@ -39,6 +39,7 @@ class Retriever(ABC):
         file.close()
 
         
+    @torch.no_grad()  # no training so we skip saving gradients
     def CalculateScores(self, queries: list[str], batch_size: int = 64) -> np.ndarray:
         """
         Returns a n_queries x n_documents matrix of dot-product scores.

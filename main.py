@@ -6,6 +6,8 @@ from src.evaluation.metrics import Evaluate
 from src.retrievers.tf_idf import TFIDF
 from src.retrievers.bm25 import BM25
 from src.retrievers.dpr import DPR
+from src.retrievers.models.encoder import TransformerEncoder
+from src.training.trainer import Trainer
 
 
 @hydra.main(config_path='config', config_name='fiqa_experiment.yaml', version_base=None)
@@ -44,6 +46,11 @@ def main(cfg):
     elif cfg.retriever.method == 'bm25':
         retriever = BM25(documents=documents)
     elif cfg.retriever.method == 'dpr':
+        # Train the two encoders
+        m = cfg.model
+        query_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
+        document_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
+        Trainer(cfg, corpus).train(query_encoder, document_encoder)
         retriever = DPR(cfg, documents=documents)
 
     ### Retrieve top-k relevant queries
