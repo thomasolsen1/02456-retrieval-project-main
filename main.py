@@ -11,6 +11,7 @@ from src.training.trainer import Trainer
 import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
+import os
 
 
 def plot_attention_map(attention_map, queries_labels, keys_labels, print_values:bool=False, ax=None, color_bar:bool=True):
@@ -82,10 +83,16 @@ def main(cfg):
         elif method == 'dpr':
             # Train the two encoders
             m = cfg.model
-            query_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
-            document_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
-            Trainer(cfg, corpus).train(query_encoder, document_encoder)
-            retriever = DPR(cfg, documents=documents)
+            weights_exist = os.path.exists(m.query_encoder_weights_path) and os.path.exists(m.document_encoder_weights_path)
+            
+            if not weights_exist or cfg.get('retrain', False):
+                query_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
+                document_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
+                Trainer(cfg, corpus).train(query_encoder, document_encoder)
+                retriever = DPR(cfg, documents=documents, rebuild_embeddings=True)
+            else:
+                # Reuse trained weights and saved passage vectors
+                retriever = DPR(cfg, documents=documents)
 
         ### Retrieve top-k relevant documents and evaluate on the test set
         test_relevancies = retrieveQueryAndGetRelevancies(retriever, test_queries, k=cfg.top_k)

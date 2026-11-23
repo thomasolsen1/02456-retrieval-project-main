@@ -1,22 +1,34 @@
 from src.retrievers.base_retriever import Retriever
 from src.retrievers.models.encoder import TransformerEncoder
 import torch
+import os
 
 
 class DPR(Retriever):
-    def __init__(self, cfg, documents: list[dict] = None, index_path: str = None) -> None:
+    def __init__(self, cfg, documents: list[dict] = None, index_path: str = None, rebuild_embeddings: bool = False) -> None:
         super(DPR, self).__init__(documents, index_path)  # sets self.index
         self.cfg = cfg
 
         self.__load_models()
 
-        # Embed all documents using the document encoder
-        texts = []
-        for document in self.index.GetDocuments():
-            texts.append(document.GetText())
+        embeddings_path = self.cfg.model.get('document_embeddings_path', None)
+        document_ids = [document.GetId() for document in self.index.GetDocuments()]
 
+        if embeddings_path and os.path.exists(embeddings_path) and not rebuild_embeddings:
+            saved = torch.load(embeddings_path, map_location='cpu')
+        if saved['document_ids'] == document_ids:
+            self.document_embeddings = saved['embeddings'].numpy()
+            return
+
+        # Embed all documents using the document encoder
+        texts = [document.GetText() for document in self.index.GetDocuments()]
         embeddings = self.__embed(self.document_encoder, texts)
-        self.document_embeddings = embeddings.numpy() # Add .numpy() to convert to an array
+        self.document_embeddings = embeddings.numpy()
+
+        if embeddings_path:
+            os.makedirs(os.path.dirname(embeddings_path), exist_ok=True)
+            torch.save({'document_ids': document_ids, 'embeddings': embeddings}, embeddings_path)
+            print(f'Saved document embeddings to {embeddings_path}')
 
     def __load_models(self):
         m = self.cfg.model

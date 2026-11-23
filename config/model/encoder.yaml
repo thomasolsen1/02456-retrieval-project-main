@@ -6,3 +6,4 @@ n_layers: 6
 feed_forward_dim: 768
 query_encoder_weights_path: "weights/query_encoder.pth"
 document_encoder_weights_path: "weights/document_encoder.pth"
+document_embeddings_path: "weights/document_embeddings.pt"
