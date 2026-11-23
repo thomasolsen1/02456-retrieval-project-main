@@ -10,8 +10,13 @@ class DPR(Retriever):
 
         self.__load_models()
 
-        # The "vector database": row i is the embedding of self.index.GetDocuments()[i]
-        self.document_embeddings = self.__embed(self.document_encoder, [d.GetText() for d in self.index.GetDocuments()]).detach().numpy()
+        # Embed all documents using the document encoder
+        texts = []
+        for document in self.index.GetDocuments():
+            texts.append(document.GetText())
+
+        embeddings = self.__embed(self.document_encoder, texts)
+        self.document_embeddings = embeddings.numpy() # Add .numpy() to convert to an array
 
     def __load_models(self):
         m = self.cfg.model
@@ -31,5 +36,16 @@ class DPR(Retriever):
         self.query_encoder.eval()
         self.document_encoder.eval()
 
+    @torch.no_grad()  # no training so we skip saving gradients
     def __embed(self, encoder: TransformerEncoder, texts: list[str], batch_size: int = 64) -> torch.Tensor:
-        return torch.cat([encoder(texts[i:i + batch_size]) for i in range(0, len(texts), batch_size)])
+        """
+        Turn a list of texts into vectors, a few texts at a time.
+        Returns: len(texts) x emb_dim
+        """
+        embeddings = []
+        for i in range(0, len(texts), batch_size):
+            batch = texts[i:i + batch_size]
+            embeddings.append(encoder(batch))
+
+        # Stack the batches into one big table
+        return torch.cat(embeddings)
