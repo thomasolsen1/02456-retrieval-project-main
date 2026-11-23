@@ -45,6 +45,6 @@ class Trainer:
             print(f"Epoch {epoch + 1}/{self.num_epochs}, Loss: {loss.item()}")
 
         # Save the model state_dicts after training
-        torch.save(query_encoder.state_dict(), 'query_encoder.pth')
-        torch.save(document_encoder.state_dict(), 'document_encoder.pth')
+        torch.save(query_encoder.state_dict(), 'weights/query_encoder.pth')
+        torch.save(document_encoder.state_dict(), 'weights/document_encoder.pth')
 
