@@ -71,7 +71,7 @@ def main(cfg):
                         for idx in range(corpus.test.num_rows)
                     ]
     
-    documents = corpus.all_documents.select(range(500))
+    documents = corpus.all_documents
     results = {}
 
     for method in ['tf-idf', 'bm25', 'dpr']:

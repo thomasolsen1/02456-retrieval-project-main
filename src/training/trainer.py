@@ -4,7 +4,7 @@ from src.training.loss import DPRLoss
 from src.data_utils.corpus import Corpus
 
 class Trainer:
-    def __init__(self, cfg, corpus: Corpus, num_epochs: int = 3, learning_rate: float = 1e-4, batch_size: int = 32):
+    def __init__(self, cfg, corpus: Corpus, num_epochs: int = 10, learning_rate: float = 1e-4, batch_size: int = 32):
         self.cfg = cfg
         self.corpus = corpus
         self.num_epochs = num_epochs
@@ -15,8 +15,8 @@ class Trainer:
     def train(self, query_encoder: nn.Module, document_encoder: nn.Module):
         # Make training pairs
         pairs = [(row['question'], doc)
-         #for row in self.corpus.train
-         for row in self.corpus.train.select(range(200))
+         for row in self.corpus.train
+         #for row in self.corpus.train.select(range(200))
          for doc in row['text'] if doc.strip()]
 
         # Make batches of pairs
