@@ -12,13 +12,10 @@ def calculateMRR(relevancies: list[bool], query: Query):
     # Q is the set of all queries.
     # rank_i​ is the position of the first relevant result for the i-th query.
     # Source: https://medium.com/@nikhil.dharmaram/evaluate-retrieval-quality-in-rag-pipelines-mean-reciprocal-rank-mrr-and-average-precision-ap-5385486a3629
-    MRR = 0
-    for i in range(len(relevancies)):
-        if relevancies[i]:
-            MRR += 1 / (i + 1)
-        else:
-            MRR += 0
-    return MRR
+    for i, rel in enumerate(relevancies):
+        if rel:
+            return 1 / (i + 1)
+    return 0
 
 def Evaluate(relevancies: list[list[bool]], queries: list[Query]):
     assert len(relevancies) == len(queries), 'The number of relevant passages must match the number of queries'
