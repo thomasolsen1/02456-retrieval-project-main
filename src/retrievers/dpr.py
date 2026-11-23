@@ -25,9 +25,7 @@ class DPR(Retriever):
         embeddings = self.__embed(self.document_encoder, texts)
         self.document_embeddings = embeddings.numpy()
 
-        if embeddings_path:
-            torch.save({'document_ids': document_ids, 'embeddings': embeddings}, embeddings_path)
-            print(f'Saved document embeddings to {embeddings_path}')
+        torch.save({'document_ids': document_ids, 'embeddings': embeddings}, embeddings_path)
 
     def __load_models(self):
         m = self.cfg.model
