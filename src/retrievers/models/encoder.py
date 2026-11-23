@@ -165,26 +165,27 @@ class TransformerEncoder(nn.Module):
             mask = mask.to(x.dtype)
             return (x * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
 
-    def encode_tokens(self, input_ids, attention_mask):
-        """
-        Run token ids through embeddings and all encoder blocks.
-        Returns: batch_size x sequence_length x emb_dim
-        """
-        x = self.positional_encoding(self.token_embedding(input_ids))
-
-        for block in self.blocks:
-            x = block(x, attention_mask)
-
-        # One batch_size x n_heads x seq_len x seq_len map per layer (same layout as Hugging Face)
-        self.attn = tuple(block.attention.attn for block in self.blocks)
-        return x
-
     def forward(self, texts: list[str], max_length: int = 256):
+        """
+        Text -> tokenize -> embeddings + positional encoding -> encoder blocks -> pool.
+        Returns: batch_size x emb_dim
+        """
+        # Tokenize
         enc = self.tokenizer(texts, padding=True, truncation=True,
                              max_length=min(max_length, self.max_positions), return_tensors="pt")
         device = self.token_embedding.weight.device
         input_ids = enc["input_ids"].to(device)
         attention_mask = enc["attention_mask"].to(device)
 
-        x = self.encode_tokens(input_ids, attention_mask)
+        # Embed + positional encoding: batch_size x seq_len x emb_dim
+        x = self.positional_encoding(self.token_embedding(input_ids))
+
+        # Encoder blocks
+        for block in self.blocks:
+            x = block(x, attention_mask)
+
+        # One batch_size x n_heads x seq_len x seq_len map per layer (for plotting)
+        self.attn = tuple(block.attention.attn for block in self.blocks)
+
+        # Pool to one vector per text
         return self.pool(x, attention_mask)
