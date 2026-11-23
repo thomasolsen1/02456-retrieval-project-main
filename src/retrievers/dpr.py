@@ -25,11 +25,11 @@ class DPR(Retriever):
         self.query_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, self.cfg)
         self.document_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, self.cfg)
 
-        query_weights_path = m.get('query_encoder_weights_path', None)
+        query_weights_path = self.cfg.retriever.get('query_encoder_weights_path', None)
         if query_weights_path:
             self.query_encoder.load_state_dict(torch.load(query_weights_path, map_location='cpu'))
 
-        document_weights_path = m.get('document_encoder_weights_path', None)
+        document_weights_path = self.cfg.retriever.get('document_encoder_weights_path', None)
         if document_weights_path:
             self.document_encoder.load_state_dict(torch.load(document_weights_path, map_location='cpu'))
 
