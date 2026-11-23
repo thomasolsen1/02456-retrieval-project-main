@@ -26,7 +26,6 @@ class DPR(Retriever):
         self.document_embeddings = embeddings.numpy()
 
         if embeddings_path:
-            os.makedirs(os.path.dirname(embeddings_path), exist_ok=True)
             torch.save({'document_ids': document_ids, 'embeddings': embeddings}, embeddings_path)
             print(f'Saved document embeddings to {embeddings_path}')
 
