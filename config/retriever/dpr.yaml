@@ -1,3 +1,1 @@
 method: "dpr"
-query_encoder_weights_path: "weights/query_encoder.pth"
-document_encoder_weights_path: "weights/document_encoder.pth"

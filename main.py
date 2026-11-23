@@ -8,7 +8,38 @@ from src.retrievers.bm25 import BM25
 from src.retrievers.dpr import DPR
 from src.retrievers.models.encoder import TransformerEncoder
 from src.training.trainer import Trainer
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
 
+
+def plot_attention_map(attention_map, queries_labels, keys_labels, print_values:bool=False, ax=None, color_bar:bool=True):
+    """Plot the attention weights as a 2D heatmap"""
+    if ax is None:
+        fig, ax = plt.subplots(figsize = (10,6), dpi=300)
+    else:
+        fig = plt.gcf()
+    im = ax.imshow(attention_map, cmap=sns.color_palette("viridis", as_cmap=True))
+    ax.grid(False)
+    ax.set_ylabel(r"$\mathbf{Q}$")
+    ax.set_xlabel(r"$\mathbf{K}$")
+    ax.set_yticks(np.arange(len(queries_labels)))
+    ax.set_yticklabels(queries_labels)
+    ax.set_xticks(np.arange(len(keys_labels)))
+    ax.set_xticklabels(keys_labels)
+    plt.setp(ax.get_xticklabels(), rotation=45, ha="right",
+            rotation_mode="anchor")
+
+    # Loop over data dimensions and create text annotations.
+    if print_values:
+        for i in range(len(queries_labels)):
+            for j in range(len(keys_labels)):
+                text = ax.text(j, i, f"{attention_map[i, j]:.2f}",
+                            ha="center", va="center", color="w")
+
+    if color_bar:
+      fig.colorbar(im, fraction=0.02, pad=0.04)
+    fig.tight_layout()
 
 @hydra.main(config_path='config', config_name='fiqa_experiment.yaml', version_base=None)
 def main(cfg):
@@ -39,33 +70,47 @@ def main(cfg):
                         for idx in range(corpus.test.num_rows)
                     ]
     
-    ### Initialize the retriever chosen in the config (retriever: tf_idf | bm25 | dpr)
     documents = corpus.all_documents.select(range(500))
-    if cfg.retriever.method == 'tf-idf':
-        retriever = TFIDF(documents=documents)
-    elif cfg.retriever.method == 'bm25':
-        retriever = BM25(documents=documents)
-    elif cfg.retriever.method == 'dpr':
-        # Train the two encoders
-        m = cfg.model
-        query_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
-        document_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
-        Trainer(cfg, corpus).train(query_encoder, document_encoder)
-        retriever = DPR(cfg, documents=documents)
+    results = {}
 
-    ### Retrieve top-k relevant queries
-    train_relevancies = retrieveQueryAndGetRelevancies(retriever, train_queries, k=cfg.top_k)
-    val_relevancies = retrieveQueryAndGetRelevancies(retriever, val_queries, k=cfg.top_k)
-    test_relevancies = retrieveQueryAndGetRelevancies(retriever, test_queries, k=cfg.top_k)
+    for method in ['tf-idf', 'bm25', 'dpr']:
+        ### Initialize the retriever
+        if method == 'tf-idf':
+            retriever = TFIDF(documents=documents)
+        elif method == 'bm25':
+            retriever = BM25(documents=documents)
+        elif method == 'dpr':
+            # Train the two encoders
+            m = cfg.model
+            query_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
+            document_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, cfg)
+            Trainer(cfg, corpus).train(query_encoder, document_encoder)
+            retriever = DPR(cfg, documents=documents)
 
-    ### Evaluate
-    train_scores = Evaluate(train_relevancies, train_queries)
-    val_scores = Evaluate(val_relevancies, val_queries)
-    test_scores = Evaluate(test_relevancies, test_queries)
+        ### Retrieve top-k relevant documents and evaluate on the test set
+        test_relevancies = retrieveQueryAndGetRelevancies(retriever, test_queries, k=cfg.top_k)
+        results[method] = Evaluate(test_relevancies, test_queries)
 
-    print(f'Train results: {train_scores}')
-    print(f'Val results: {val_scores}')
-    print(f'Test results: {test_scores}')
+    ### Plot attention map
+    query = test_queries[0].getQuery()
+    encoder = retriever.query_encoder
+    encoder([query])
+
+    tokens = encoder.tokenizer.convert_ids_to_tokens(encoder.tokenizer(query)["input_ids"]) # Get the tokens for the query
+    ### Plot one attention map per layer
+    plt.figure(figsize=(18, 12))
+    for layer in range(6):
+        ax = plt.subplot(2, 3, layer + 1)
+        plot_attention_map(encoder.attn[layer][0].mean(dim=0).numpy(), tokens, tokens, ax=ax)
+        ax.set_title('Layer ' + str(layer + 1))
+    plt.savefig("attention_all.png")
+
+    ### Print results table
+    print('Test results (top', cfg.top_k, ')')
+    print('Method   Recall   Precision   MRR')
+    print('TF-IDF  ', round(results['tf-idf']['recall'], 4), round(results['tf-idf']['precision'], 4), round(results['tf-idf']['mrr'], 4))
+    print('BM25    ', round(results['bm25']['recall'], 4), round(results['bm25']['precision'], 4), round(results['bm25']['mrr'], 4))
+    print('DPR     ', round(results['dpr']['recall'], 4), round(results['dpr']['precision'], 4), round(results['dpr']['mrr'], 4))
 
 if __name__ == '__main__':
     main()

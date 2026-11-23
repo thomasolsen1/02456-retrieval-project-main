@@ -4,7 +4,7 @@ from src.training.loss import DPRLoss
 from src.data_utils.corpus import Corpus
 
 class Trainer:
-    def __init__(self, cfg, corpus: Corpus, num_epochs: int = 3, learning_rate: float = 2e-5, batch_size: int = 32):
+    def __init__(self, cfg, corpus: Corpus, num_epochs: int = 3, learning_rate: float = 1e-4, batch_size: int = 32):
         self.cfg = cfg
         self.corpus = corpus
         self.num_epochs = num_epochs
@@ -46,6 +46,6 @@ class Trainer:
             print(f"Epoch {epoch + 1}/{self.num_epochs}, Loss: {loss.item()}")
 
         # Save the model state_dicts after training
-        torch.save(query_encoder.state_dict(), self.cfg.retriever.query_encoder_weights_path)
-        torch.save(document_encoder.state_dict(), self.cfg.retriever.document_encoder_weights_path)
+        torch.save(query_encoder.state_dict(), self.cfg.model.query_encoder_weights_path)
+        torch.save(document_encoder.state_dict(), self.cfg.model.document_encoder_weights_path)
 
