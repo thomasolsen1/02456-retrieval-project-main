@@ -16,9 +16,9 @@ class DPR(Retriever):
 
         if embeddings_path and os.path.exists(embeddings_path) and not rebuild_embeddings:
             saved = torch.load(embeddings_path, map_location='cpu')
-        if saved['document_ids'] == document_ids:
-            self.document_embeddings = saved['embeddings'].numpy()
-            return
+            if saved['document_ids'] == document_ids:
+                self.document_embeddings = saved['embeddings'].numpy()
+                return
 
         # Embed all documents using the document encoder
         texts = [document.GetText() for document in self.index.GetDocuments()]
