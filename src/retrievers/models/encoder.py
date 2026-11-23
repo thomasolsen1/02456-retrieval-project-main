@@ -20,7 +20,7 @@ class TransformerEncoder(nn.Module):
         Instantiate the model.
         """
         self.tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
-        self.model = AutoModel.from_pretrained("bert-base-uncased")
+        self.model = AutoModel.from_pretrained("bert-base-uncased", attn_implementation = "eager")
         self.attn = None  # stores the attention maps of each layer (for plotting)
 
     def pool(self, x, attention_mask):
@@ -45,6 +45,8 @@ class TransformerEncoder(nn.Module):
         enc = self.tokenizer(texts, padding=True, truncation=True,
                             max_length=max_length, return_tensors="pt")
         
-        out = self.model(**enc)
+        out = self.model(**enc, output_attentions = True)
+        self.attn = out.attentions
+        
 
         return self.pool(out.last_hidden_state, enc["attention_mask"])
