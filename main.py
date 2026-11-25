@@ -108,7 +108,7 @@ def main(cfg):
     plt.figure(figsize=(18, 12))
     for layer in range(6):
         ax = plt.subplot(2, 3, layer + 1)
-        plot_attention_map(encoder.attn[layer][0].mean(dim=0).numpy(), tokens, tokens, ax=ax)
+        plot_attention_map(encoder.attn[layer][0].mean(dim=0).cpu().numpy(), tokens, tokens, ax=ax)
         ax.set_title('Layer ' + str(layer + 1))
     plt.savefig("attention_all.png")
 

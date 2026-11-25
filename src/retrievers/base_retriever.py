@@ -47,7 +47,7 @@ class Retriever(ABC):
         TFIDF and BM25 overwrite this with their own CalculateScores.
         """
         query_embeddings = torch.cat([self.query_encoder(queries[i:i + batch_size]) for i in range(0, len(queries), batch_size)])
-        return query_embeddings.detach().numpy() @ self.document_embeddings.T
+        return query_embeddings.detach().cpu().numpy() @ self.document_embeddings.T
 
     def Lookup(self, queries: list[str], k: int) -> list:
         """

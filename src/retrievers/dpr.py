@@ -42,8 +42,8 @@ class DPR(Retriever):
         if document_weights_path:
             self.document_encoder.load_state_dict(torch.load(document_weights_path, map_location='cpu'))
 
-        self.query_encoder.eval()
-        self.document_encoder.eval()
+        self.query_encoder.to(self.cfg.device).eval()
+        self.document_encoder.to(self.cfg.device).eval()
 
     @torch.no_grad()  # no training so we skip saving gradients
     def __embed(self, encoder: TransformerEncoder, texts: list[str], batch_size: int = 64) -> torch.Tensor:
@@ -54,7 +54,7 @@ class DPR(Retriever):
         embeddings = []
         for i in range(0, len(texts), batch_size):
             batch = texts[i:i + batch_size]
-            embeddings.append(encoder(batch))
+            embeddings.append(encoder(batch).cpu())  # keep GPU memory free
 
         # Stack the batches into one big table
         return torch.cat(embeddings)

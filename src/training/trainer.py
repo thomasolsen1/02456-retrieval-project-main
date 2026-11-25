@@ -24,6 +24,9 @@ class Trainer:
         for i in range(0, len(pairs), self.batch_size):
             batches.append(pairs[i:i + self.batch_size])
 
+        query_encoder.to(self.cfg.device)
+        document_encoder.to(self.cfg.device)
+
         optimizer = torch.optim.Adam(list(query_encoder.parameters()) + list(document_encoder.parameters()), lr=self.learning_rate)
         query_encoder.train()
         document_encoder.train()
