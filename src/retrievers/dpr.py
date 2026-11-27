@@ -54,7 +54,7 @@ class DPR(Retriever):
         embeddings = []
         for i in range(0, len(texts), batch_size):
             batch = texts[i:i + batch_size]
-            embeddings.append(encoder(batch).cpu())  # keep GPU memory free
+            embeddings.append(encoder(batch).cpu())
 
         # Stack the batches into one big table
         return torch.cat(embeddings)

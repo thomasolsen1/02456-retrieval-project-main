@@ -1,3 +1,4 @@
+import random
 import torch
 import torch.nn as nn
 from src.training.loss import DPRLoss
@@ -18,6 +19,7 @@ class Trainer:
          for row in self.corpus.train
          #for row in self.corpus.train.select(range(200))
          for doc in row['text'] if doc.strip()]
+        random.shuffle(pairs)
 
         # Make batches of pairs
         batches = []
