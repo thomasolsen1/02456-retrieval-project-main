@@ -6,7 +6,7 @@ import os
 
 class DPR(Retriever):
     def __init__(self, cfg, documents: list[dict] = None, index_path: str = None, rebuild_embeddings: bool = False) -> None:
-        super(DPR, self).__init__(documents, index_path)  # sets self.index
+        super(DPR, self).__init__(documents, index_path)
         self.cfg = cfg
 
         self.__load_models()
@@ -30,7 +30,6 @@ class DPR(Retriever):
     def __load_models(self):
         m = self.cfg.model
 
-        # n_layers, n_heads, emb_dim, hidden_dim, feed_forward_dim
         self.query_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, self.cfg)
         self.document_encoder = TransformerEncoder(m.n_layers, m.n_heads, m.emb_dim, m.hidden_dim, m.feed_forward_dim, self.cfg)
 
@@ -45,7 +44,7 @@ class DPR(Retriever):
         self.query_encoder.to(self.cfg.device).eval()
         self.document_encoder.to(self.cfg.device).eval()
 
-    @torch.no_grad()  # no training so we skip saving gradients
+    @torch.no_grad()
     def __embed(self, encoder: TransformerEncoder, texts: list[str], batch_size: int = 64) -> torch.Tensor:
         """
         Turn a list of texts into vectors, a few texts at a time.
@@ -56,5 +55,4 @@ class DPR(Retriever):
             batch = texts[i:i + batch_size]
             embeddings.append(encoder(batch).cpu())
 
-        # Stack the batches into one big table
         return torch.cat(embeddings)

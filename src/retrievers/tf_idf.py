@@ -99,7 +99,7 @@ class TFIDF(Retriever):
         tfidf_matrix = lil_matrix((n_documents, n_terms), dtype=np.float32)
 
         documents = self.index.GetDocuments()
-        for i, document in enumerate(documents):     # loops over the actual documents and the words in each one. For each word it writes TF × IDF into the matrix at row i and that word's column.
+        for i, document in enumerate(documents):
             term_counts = self.GetDocumentTermCounts(document)
             max_count = max(term_counts.values())      
             for term, count in term_counts.items():
@@ -121,9 +121,9 @@ class TFIDF(Retriever):
         query_vector = lil_matrix((len(queries), len(self.corpus_vocabulary)), dtype=np.float32)
 
         for i, query in enumerate(queries):
-            word_counts = Counter(self.PreprocessText(query))     # counts for this query only
+            word_counts = Counter(self.PreprocessText(query))
             for word, count in word_counts.items():
-                if word in self.term_to_index:                    # skip words not in the corpus
+                if word in self.term_to_index:
                     query_vector[i, self.term_to_index[word]] = count
 
         return query_vector.tocsr()

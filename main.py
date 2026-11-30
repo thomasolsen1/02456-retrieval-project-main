@@ -91,7 +91,6 @@ def main(cfg):
                 Trainer(cfg, corpus).train(query_encoder, document_encoder)
                 retriever = DPR(cfg, documents=documents, rebuild_embeddings=True)
             else:
-                # Reuse trained weights and saved passage vectors
                 retriever = DPR(cfg, documents=documents)
 
         ### Retrieve top-k relevant documents and evaluate on the test set

@@ -22,7 +22,7 @@ class PositionalEncoding(nn.Module):
         pe[:, 0::2] = torch.sin(position * div_term)
         pe[:, 1::2] = torch.cos(position * div_term)
         pe = pe.unsqueeze(0)  # 1 x max_len x d_model
-        self.register_buffer('pe', pe)  # saved with the model, but not trained
+        self.register_buffer('pe', pe)
 
     def forward(self, x):
         # x: batch_size x seq_len x d_model
@@ -42,13 +42,12 @@ class MultiHeadAttention(nn.Module):
         self.head_dim = head_dim
         inner_dim = n_heads * head_dim
 
-        # One linear layer per projection, so each can be loaded from BERT separately
         self.query = nn.Linear(emb_dim, inner_dim)
         self.key = nn.Linear(emb_dim, inner_dim)
         self.value = nn.Linear(emb_dim, inner_dim)
         self.out = nn.Linear(inner_dim, emb_dim)
         self.dropout = nn.Dropout(dropout)
-        self.attn = None  # attention weights of the last forward pass (for plotting)
+        self.attn = None
 
     def split_heads(self, x):
         # batch_size x seq_len x inner_dim -> batch_size x n_heads x seq_len x head_dim
@@ -69,7 +68,6 @@ class MultiHeadAttention(nn.Module):
         scores = q @ k.transpose(-2, -1) / math.sqrt(self.head_dim)
 
         if attention_mask is not None:
-            # Same mask for every head and every query: padding keys get -inf -> weight 0
             mask = attention_mask[:, None, None, :]  # batch_size x 1 x 1 x seq_len
             scores = scores.masked_fill(mask == 0, -math.inf)
 
@@ -111,8 +109,8 @@ class EncoderBlock(nn.Module):
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, x, attention_mask=None):
-        x = self.norm1(x + self.dropout(self.attention(x, attention_mask)))  # attn + add & norm
-        x = self.norm2(x + self.dropout(self.feed_forward(x)))               # ffn + add & norm
+        x = self.norm1(x + self.dropout(self.attention(x, attention_mask)))
+        x = self.norm2(x + self.dropout(self.feed_forward(x)))
         return x
 
 
@@ -136,7 +134,6 @@ class TransformerEncoder(nn.Module):
         """
         self.tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
 
-        # Token embeddings (token id -> vector) + sinusoidal positional encoding (incl. dropout)
         self.token_embedding = nn.Embedding(self.tokenizer.vocab_size, self.emb_dim,
                                             padding_idx=self.tokenizer.pad_token_id)
         self.positional_encoding = PositionalEncoding(self.emb_dim, self.dropout, self.max_positions)
@@ -170,22 +167,17 @@ class TransformerEncoder(nn.Module):
         Text -> tokenize -> embeddings + positional encoding -> encoder blocks -> pool.
         Returns: batch_size x emb_dim
         """
-        # Tokenize
         enc = self.tokenizer(texts, padding=True, truncation=True,
                              max_length=min(max_length, self.max_positions), return_tensors="pt")
         device = self.token_embedding.weight.device
         input_ids = enc["input_ids"].to(device)
         attention_mask = enc["attention_mask"].to(device)
 
-        # Embed + positional encoding: batch_size x seq_len x emb_dim
         x = self.positional_encoding(self.token_embedding(input_ids))
 
-        # Encoder blocks
         for block in self.blocks:
             x = block(x, attention_mask)
 
-        # One batch_size x n_heads x seq_len x seq_len map per layer (for plotting)
         self.attn = tuple(block.attention.attn for block in self.blocks)
 
-        # Pool to one vector per text
         return self.pool(x, attention_mask)

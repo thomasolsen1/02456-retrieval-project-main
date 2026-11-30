@@ -16,8 +16,7 @@ class DPRLoss(nn.Module):
 
         Returns: A 1d torch tensor
         """
-        # B x B dot products, scores[i, j] = q_i · d_j
         scores = queries @ documents.T
         # The correct document for query i is document i (the diagonal)
         targets = torch.arange(scores.size(0), device=scores.device)
-        return self.criterion(scores, targets).unsqueeze(0)   # unsqueeze(0) makes it 1d
+        return self.criterion(scores, targets).unsqueeze(0)

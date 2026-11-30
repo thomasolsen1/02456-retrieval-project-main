@@ -49,7 +49,7 @@ class BM25(TFIDF):
         bm25_matrix = lil_matrix((n_documents, n_terms), dtype=np.float32)
 
         document_lengths, average_document_length = self.GetDocumentLengths()
-        for i, document in enumerate(documents):     # loops over the actual documents and the words in each one. For each word it writes TF × IDF into the matrix at row i and that word's column.
+        for i, document in enumerate(documents):
             term_counts = self.GetDocumentTermCounts(document)
             length_norm = 1 - self.b + self.b * document_lengths[document] / average_document_length
             for term, count in term_counts.items():
